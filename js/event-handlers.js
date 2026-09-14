@@ -8,14 +8,16 @@ let currentSortKey = null;
 let currentSortDirection = 'asc';
 
 function registerServiceWorker() {
-    if ('serviceWorker' in navigator) {
-        window.addEventListener('load', function () {
-            navigator.serviceWorker
-                .register('serviceWorker.js')
-                .then(registration => console.log('Service worker registered:', registration.scope))
-                .catch(error => console.log('Service worker registration failed:', error))
-        })
-    }
+    if (!('serviceWorker' in navigator)) return;
+
+    window.addEventListener('load', async () => {
+        try {
+            const registration = await navigator.serviceWorker.register('serviceWorker.js');
+            console.log('Service worker registered:', registration.scope);
+        } catch (error) {
+            console.log('Service worker registration failed:', error);
+        }
+    });
 }
 
 export async function initApp() {
@@ -24,7 +26,7 @@ export async function initApp() {
 }
 
 async function loadSongs() {
-    DOM.songList.innerHTML = '';
+    DOM.songList.replaceChildren();
     toggleLoader(true);
     try {
         const songs = await fetchSongs();
@@ -41,7 +43,6 @@ async function loadSongs() {
 }
 
 function displayErrorMessage(message) {
-    DOM.songList.innerHTML = '';
     const row = document.createElement('tr');
     const cell = document.createElement('td');
     cell.colSpan = 3;
@@ -60,7 +61,7 @@ function displayErrorMessage(message) {
     cell.appendChild(retryButton);
 
     row.appendChild(cell);
-    DOM.songList.appendChild(row);
+    DOM.songList.replaceChildren(row);
 }
 
 function setupEventListeners(songs) {
@@ -133,10 +134,8 @@ function updateSortIndicators(key) {
 
 function debounce(func, delay) {
     let debounceTimer;
-    return function () {
-        const context = this;
-        const args = arguments;
+    return (...args) => {
         clearTimeout(debounceTimer);
-        debounceTimer = setTimeout(() => func.apply(context, args), delay);
+        debounceTimer = setTimeout(() => func(...args), delay);
     };
 }

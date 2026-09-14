@@ -30,14 +30,17 @@ export function shareApp() {
     shareLink(APP_URL);
 }
 
-function shareLink(link) {
-    if (navigator.share) {
-        navigator.share({ url: link }).catch(error => {
-            if (error.name !== 'AbortError') openWhatsApp(link);
-        });
+async function shareLink(link) {
+    if (!navigator.share) {
+        openWhatsApp(link);
         return;
     }
-    openWhatsApp(link);
+
+    try {
+        await navigator.share({ url: link });
+    } catch (error) {
+        if (error.name !== 'AbortError') openWhatsApp(link);
+    }
 }
 
 function openWhatsApp(message) {
@@ -67,13 +70,12 @@ export function setOnClearFilters(handler) {
     onClearFiltersHandler = handler;
 }
 
-export function updateSongList(songs) {
-    DOM.songList.innerHTML = '';
-
+function updateSongList(songs) {
     updateSongCount(songs.length);
     DOM.randomSongButton.disabled = songs.length === 0;
 
     if (songs.length === 0) {
+        DOM.songList.replaceChildren();
         renderEmptyState();
         return;
     }
@@ -101,7 +103,7 @@ export function updateSongList(songs) {
 
         if (song.notes) {
             const songNotes = document.createElement('i');
-            songNotes.className = 'fas fa-info-circle tooltip-icon';
+            songNotes.className = 'fa-solid fa-circle-info tooltip-icon';
             songNotes.setAttribute('data-tippy-content', song.notes);
             songLinkCell.appendChild(songNotes);
         }
@@ -117,7 +119,7 @@ export function updateSongList(songs) {
         fragment.appendChild(tr);
     });
 
-    DOM.songList.appendChild(fragment);
+    DOM.songList.replaceChildren(fragment);
 
     initializeTooltip('#song-list .tooltip-icon');
 }
@@ -218,14 +220,18 @@ export function updateBandFilter(songs) {
 }
 
 function updateLanguageFilter(songs) {
-    const uniqueLanguages = getSortedUniqueValues(songs, 'language');
-    DOM.filters.language.innerHTML = '<option value="">All</option>';
-    uniqueLanguages.forEach(language => {
+    const allOption = document.createElement('option');
+    allOption.value = '';
+    allOption.textContent = 'All';
+
+    const options = getSortedUniqueValues(songs, 'language').map(language => {
         const option = document.createElement('option');
         option.value = language;
         option.textContent = language;
-        DOM.filters.language.appendChild(option);
+        return option;
     });
+
+    DOM.filters.language.replaceChildren(allOption, ...options);
 }
 
 function getSortedUniqueValues(objectList, key) {

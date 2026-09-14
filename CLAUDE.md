@@ -113,7 +113,7 @@ To test with different scenarios, modify `test-songs-data.js`. The test data inc
 
 ## External Dependencies
 
-- **Font Awesome 7.0.1**: Icons (guitar icon, info tooltips)
+- **Font Awesome 7.3.1**: Icons (guitar icon, info tooltips)
 - **Tippy.js 6**: Tooltip functionality for song notes
 - **Google Tag Manager**: Analytics (ID: GTM-NHZZZX6T)
 - **Popper.js**: Tooltip positioning (Tippy.js dependency)

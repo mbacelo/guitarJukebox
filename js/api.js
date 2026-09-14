@@ -16,21 +16,16 @@ function isLocalhost() {
 }
 
 async function fetchSongsFromAPI() {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
-
     try {
-        const response = await fetch(API_URL, { signal: controller.signal });
+        const response = await fetch(API_URL, { signal: AbortSignal.timeout(API_TIMEOUT_MS) });
         if (!response.ok) {
             throw new Error(`HTTP error! status: ${response.status}`);
         }
         return await response.json();
     } catch (error) {
-        if (error.name === 'AbortError') {
+        if (error.name === 'TimeoutError') {
             throw new Error('Request timeout: The server took too long to respond');
         }
         throw error;
-    } finally {
-        clearTimeout(timeoutId);
     }
 }

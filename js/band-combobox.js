@@ -136,7 +136,6 @@ function renderList(query) {
     const normalizedQuery = normalizeString(query);
     const matches = bandOptions.filter(band => normalizeString(band).includes(normalizedQuery));
 
-    list.innerHTML = '';
     const fragment = document.createDocumentFragment();
 
     const selectedValue = getBandFilterValue();
@@ -168,5 +167,5 @@ function renderList(query) {
         });
     }
 
-    list.appendChild(fragment);
+    list.replaceChildren(fragment);
 }

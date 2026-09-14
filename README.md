@@ -63,7 +63,7 @@ Each song looks like this:
 
 Loaded from CDNs with pinned versions and SRI hashes:
 
-- [Font Awesome](https://fontawesome.com/) 7.0.1 — icons
+- [Font Awesome](https://fontawesome.com/) 7.3.1 — icons
 - [Tippy.js](https://atomiks.github.io/tippyjs/) 6 + Popper.js — note tooltips
 - Google Fonts (Playfair Display, Inter)
 - Google Tag Manager — analytics
