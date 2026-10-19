@@ -1,6 +1,8 @@
 {
   "name": "Guitar Jukebox",
   "short_name": "Jukebox",
+  "description": "Canciones seleccionadas para tocar en guitarra",
+  "lang": "es",
   "id": "/",
   "start_url": "index.html",
   "display": "standalone",

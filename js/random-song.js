@@ -17,7 +17,7 @@ export function displayRandomSong(songs) {
     const closeButton = document.createElement('button');
     closeButton.type = 'button';
     closeButton.className = 'card-close';
-    closeButton.setAttribute('aria-label', 'Dismiss random song');
+    closeButton.setAttribute('aria-label', 'Cerrar canción al azar');
     closeButton.innerHTML = '<i class="fa-solid fa-xmark" aria-hidden="true"></i>';
     closeButton.addEventListener('click', dismissRandomSong);
     card.appendChild(closeButton);
@@ -41,7 +41,7 @@ export function displayRandomSong(songs) {
 
     const band = document.createElement('span');
     band.className = 'card-band';
-    band.textContent = `by ${randomSong.band}`;
+    band.textContent = `de ${randomSong.band}`;
     byline.appendChild(band);
 
     card.appendChild(byline);
@@ -54,13 +54,13 @@ export function displayRandomSong(songs) {
     link.href = randomSong.url;
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
-    link.textContent = 'Open chords →';
+    link.textContent = 'Ver acordes →';
     meta.appendChild(link);
 
     const actions = document.createElement('div');
     actions.className = 'card-actions';
 
-    const shareButton = createShareButton(randomSong, `Share "${randomSong.title}" by ${randomSong.band}`, { labeled: true });
+    const shareButton = createShareButton(randomSong, { labeled: true });
     actions.appendChild(shareButton);
 
     meta.appendChild(actions);

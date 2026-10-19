@@ -1,5 +1,7 @@
 import { DOM, normalizeString } from './dom-utils.js';
 
+const ALL_LABEL = 'Todos';
+
 let bandOptions = [];
 let highlightedIndex = -1;
 let onChange = null;
@@ -14,7 +16,7 @@ export function getBandFilterValue() {
 
 export function setBandFilterValue(value) {
     DOM.filters.bandInput.dataset.value = value;
-    DOM.filters.bandInput.value = value || 'All';
+    DOM.filters.bandInput.value = value || ALL_LABEL;
     DOM.filters.band.classList.toggle('has-value', !!value);
 }
 
@@ -42,7 +44,7 @@ export function initBandCombobox() {
         input.removeAttribute('aria-activedescendant');
         container.classList.remove('is-open', 'is-typing');
         highlightedIndex = -1;
-        input.value = getBandFilterValue() || 'All';
+        input.value = getBandFilterValue() || ALL_LABEL;
     };
 
     const commit = (value) => {
@@ -146,13 +148,13 @@ function renderList(query) {
     allOption.dataset.value = '';
     allOption.setAttribute('role', 'option');
     allOption.setAttribute('aria-selected', String(selectedValue === ''));
-    allOption.textContent = 'All';
+    allOption.textContent = ALL_LABEL;
     fragment.appendChild(allOption);
 
     if (matches.length === 0) {
         const empty = document.createElement('li');
         empty.className = 'combobox-empty';
-        empty.textContent = 'No matches';
+        empty.textContent = 'Sin resultados';
         fragment.appendChild(empty);
     } else {
         matches.forEach((band, index) => {

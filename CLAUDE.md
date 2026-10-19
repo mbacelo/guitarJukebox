@@ -15,11 +15,14 @@ The codebase follows an ES6 module pattern. The HTML loads `event-handlers.js` a
 - **api.js**: Data fetching layer
   - Fetches songs from Google Apps Script API in production
   - On localhost, dynamically imports `test-songs-data.js` (test data is not shipped in production loads)
+  - `normalizeSongs` coerces every field to trimmed text (Google Sheets sends number-like cells such as `1979` as numbers) and drops rows without a title or band, so the rest of the app can assume strings
+  - Every successful fetch is saved to localStorage (key: `cachedSongs`); `getCachedSongs()` reads it back (normalized) for the instant first render
   - API URL: `https://script.google.com/macros/s/AKfycbyYOOuMhFxVgppb_ZmnsB4MgbVfDuxR0WMdKfoN-BbFD1cHSFq75mupaP6yz9PXHspc/exec`
 
 - **dom-utils.js**: Rendering + shared filter/render helpers
   - Exports the `DOM` object containing all DOM element references
   - Song list rendering, empty state, language filter, share button factory
+  - Sharing: Web Share API (title + "title – band" text + url) → clipboard copy with a toast → WhatsApp as a last resort
   - `getFilteredSongs` / `filterSongs` (reads filter values, returns filtered songs)
   - `normalizeString` (NFD + diacritic strip) for accent-insensitive search
   - `initializeTooltip` wraps Tippy.js setup
@@ -34,18 +37,23 @@ The codebase follows an ES6 module pattern. The HTML loads `event-handlers.js` a
 
 - **event-handlers.js**: Application initialization and event management
   - Entry point via `initApp()` function
+  - `loadSongs()` is stale-while-revalidate: renders the cached songs immediately (with an "Actualizando…" label), always fetches the sheet, and re-renders only if the fresh list differs. If the fetch fails it keeps the cached list and shows a toast; with no cache it shows the error + Retry
+  - `songs` and the sort state are module-level, so handlers see the latest list after a refresh; `applySort()` re-sorts without toggling, `sortSongs(key)` toggles (header clicks only)
   - Registers service worker for PWA functionality
   - Wires up filter, search, sort, and random-song event listeners
   - Implements sorting with Intl.Collator for locale-aware comparisons
-  - Uses debouncing (300ms) for the title search input
+  - Uses debouncing (300ms) for the search input
+  - Mirrors the filters in the URL query (`q`, `idioma`, `artista`) via `history.replaceState`, and restores them on load
+  - Event listeners are attached once, last in the first successful `showSongs()`, so a failed load can't leave a set behind for Retry to duplicate
 
 ### Data Flow
 
 1. `initApp()` in event-handlers.js initializes the app
-2. `fetchSongs()` from api.js retrieves song data
-3. `updateSongList()` from dom-utils.js renders the initial list
-4. `populateFilterOptions()` fills language and band filter dropdowns
-5. User interactions trigger filtering/sorting which update the display
+2. `getCachedSongs()` returns the list saved on the last visit, if any, and `showSongs()` renders it right away
+3. `fetchSongs()` from api.js retrieves, normalizes and caches fresh song data; `showSongs()` runs again only if it differs from what's shown
+4. `showSongs()`: `populateFilterOptions()` fills the dropdowns (keeping the current selection), then `applyFiltersFromUrl()` restores language/band from the query string on every render (a deep-linked artist may exist only in the fresh data) and the search text on the first render only (its debounce can leave the URL behind)
+5. `applySort()` sorts and renders the list via `filterSongs()`
+6. On the first render only, `setupEventListeners()` wires the UI; user interactions re-filter/sort and update the URL
 
 ### Song Data Model
 
@@ -65,8 +73,11 @@ Each song object has the following structure:
 **Filtering System**:
 - Language filter updates band filter options dynamically
 - Band filter shows only bands that have songs in the selected language
-- Title search is accent-insensitive (e.g., "song" matches "sóng")
+- The search box matches title and band, accent-insensitive (e.g., "song" matches "sóng"); every word must match, so "clapton tears" finds "Tears in heaven". Notes are deliberately not searched (they're the player's private chord notes)
 - Filters work together to narrow down the song list
+
+**Interface language**:
+- The UI is in Spanish (`<html lang="es">`); data values such as language names come from the sheet as-is
 
 **Random Song Selection**:
 - Tracks returned songs in localStorage to avoid repetition
@@ -83,7 +94,8 @@ Each song object has the following structure:
 **Service Worker**:
 - Minimal pass-through service worker (no caching of its own)
 - Exists solely to make the app installable as a PWA
-- All fetches go to the network; the browser's HTTP cache handles caching
+- All fetches go to the network; the browser's HTTP cache handles the app's own files. The songs API responds `no-store`, so the song list is cached by the app itself in localStorage (see `cachedSongs` above)
+- It only works while online: opening the installed app offline still fails, since the page itself isn't cached
 
 ## Development
 
@@ -107,7 +119,7 @@ To test with different scenarios, modify `test-songs-data.js`. The test data inc
 
 - **Unicode Normalization**: The search uses NFD normalization and removes diacritics (`normalizeString` in `dom-utils.js`) to enable accent-insensitive matching.
 
-- **LocalStorage Usage**: The random song feature stores returned song URLs in localStorage under the key `returnedSongsUrls` (see `random-song.js`).
+- **LocalStorage Usage**: The random song feature stores returned song URLs under the key `returnedSongsUrls` (see `random-song.js`), and `api.js` stores the last fetched song list under `cachedSongs`. The cache applies on localhost too, so after editing `test-songs-data.js` the old list shows for ~500ms before the fresh one replaces it.
 
 - **Filter Dependencies**: The language filter change triggers both band filter update and song filtering. This ensures band options are always relevant to the selected language.
 

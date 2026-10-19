@@ -515,14 +515,33 @@ input::placeholder {
    Table Container
    =================================== */
 
-.song-count {
+.list-meta {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: var(--space-3);
     margin: 0 var(--space-1) var(--space-2);
+}
+
+.song-count {
+    margin: 0;
     font-size: var(--text-sm);
     color: var(--ink-500);
-    text-align: right;
 }
 
 .song-count:empty {
+    display: none;
+}
+
+.refresh-status {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--text-sm);
+    color: var(--ink-500);
+}
+
+.refresh-status[hidden] {
     display: none;
 }
 
@@ -889,6 +908,33 @@ header {
 }
 
 /* ===================================
+   Toast
+   =================================== */
+
+.toast {
+    position: fixed;
+    left: 50%;
+    bottom: var(--space-6);
+    z-index: 100;
+    padding: var(--space-3) var(--space-5);
+    background-color: var(--ink-900);
+    color: var(--white);
+    font-size: var(--text-sm);
+    font-weight: var(--font-medium);
+    border-radius: var(--radius-full);
+    box-shadow: var(--shadow-lg);
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-50%, var(--space-2));
+    transition: opacity var(--transition-base), transform var(--transition-base);
+}
+
+.toast.is-visible {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+
+/* ===================================
    Icons
    =================================== */
 
@@ -1078,7 +1124,8 @@ header {
     .filter,
     .random-song-section,
     .share-app-button,
-    .share-song-button {
+    .share-song-button,
+    .toast {
         display: none;
     }
 

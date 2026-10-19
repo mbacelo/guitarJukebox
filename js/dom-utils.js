@@ -5,7 +5,9 @@ export const DOM = {
     randomSongContainer: document.getElementById('random-song-container'),
     randomSongButton: document.getElementById('random-song-button'),
     shareAppButton: document.getElementById('share-app-button'),
+    toast: document.getElementById('toast'),
     loader: document.getElementById('loader'),
+    refreshStatus: document.getElementById('refresh-status'),
     songCount: document.getElementById('song-count'),
     tableContainer: document.querySelector('.table-container'),
     songTable: document.querySelector('.table-container table'),
@@ -15,7 +17,7 @@ export const DOM = {
         bandInput: document.getElementById('band-filter-input'),
         bandList: document.getElementById('band-filter-list'),
         bandClear: document.querySelector('#band-filter .combobox-clear'),
-        title: document.getElementById('title-search')
+        search: document.getElementById('song-search')
     },
     headers: {
         band: document.getElementById('band-header'),
@@ -25,21 +27,30 @@ export const DOM = {
 };
 
 const APP_URL = 'https://mbacelo.github.io/guitarJukebox';
+const TOAST_DURATION_MS = 2500;
 
 export function shareApp() {
-    shareLink(APP_URL);
+    shareLink({ title: 'Guitar Jukebox', url: APP_URL });
 }
 
-async function shareLink(link) {
-    if (!navigator.share) {
-        openWhatsApp(link);
-        return;
+// Native share sheet where there is one; otherwise copy to the clipboard, and
+// only if that fails hand the message to WhatsApp
+async function shareLink({ title, text, url }) {
+    if (navigator.share) {
+        try {
+            await navigator.share({ title, text, url });
+            return;
+        } catch (error) {
+            if (error.name === 'AbortError') return;
+        }
     }
 
+    const message = text ? `${text}\n${url}` : url;
     try {
-        await navigator.share({ url: link });
-    } catch (error) {
-        if (error.name !== 'AbortError') openWhatsApp(link);
+        await navigator.clipboard.writeText(message);
+        showToast('Enlace copiado');
+    } catch {
+        openWhatsApp(message);
     }
 }
 
@@ -48,17 +59,26 @@ function openWhatsApp(message) {
     window.open(url, '_blank', 'noopener,noreferrer');
 }
 
-export function createShareButton(song, label, { labeled = false } = {}) {
+let toastTimer = null;
+
+export function showToast(message) {
+    DOM.toast.textContent = message;
+    DOM.toast.classList.add('is-visible');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => DOM.toast.classList.remove('is-visible'), TOAST_DURATION_MS);
+}
+
+export function createShareButton(song, { labeled = false } = {}) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = labeled ? 'share-song-button share-song-button--labeled' : 'share-song-button';
-    button.setAttribute('aria-label', label);
+    button.setAttribute('aria-label', `Compartir “${song.title}” de ${song.band}`);
     const icon = '<i class="fa-solid fa-share-nodes" aria-hidden="true"></i>';
-    button.innerHTML = labeled ? `${icon}Share song` : icon;
+    button.innerHTML = labeled ? `${icon}Compartir` : icon;
     button.addEventListener('click', (event) => {
         event.preventDefault();
         event.stopPropagation();
-        shareLink(song.url);
+        shareLink({ title: song.title, text: `${song.title} – ${song.band}`, url: song.url });
     });
     return button;
 }
@@ -112,7 +132,7 @@ function updateSongList(songs) {
 
         const shareCell = document.createElement('td');
         shareCell.className = 'cell-share';
-        const shareButton = createShareButton(song, `Share "${song.title}" by ${song.band}`);
+        const shareButton = createShareButton(song);
         shareCell.appendChild(shareButton);
         tr.appendChild(shareCell);
 
@@ -126,7 +146,7 @@ function updateSongList(songs) {
 
 function updateSongCount(count) {
     if (!DOM.songCount) return;
-    DOM.songCount.textContent = count === 1 ? '1 song' : `${count} songs`;
+    DOM.songCount.textContent = count === 1 ? '1 canción' : `${count} canciones`;
 }
 
 function renderEmptyState() {
@@ -141,8 +161,8 @@ function renderEmptyState() {
     emptyStateElement.className = 'empty-state';
     emptyStateElement.innerHTML = `
         <div class="empty-state-icon"><i class="fa-solid fa-magnifying-glass-minus" aria-hidden="true"></i></div>
-        <p class="empty-state-message">No songs match your filters.</p>
-        <button type="button" class="empty-state-action">Clear filters</button>
+        <p class="empty-state-message">Ninguna canción coincide con la búsqueda.</p>
+        <button type="button" class="empty-state-action">Limpiar filtros</button>
     `;
 
     const action = emptyStateElement.querySelector('.empty-state-action');
@@ -178,6 +198,10 @@ export function toggleLoader(isLoading) {
     DOM.loader.style.display = isLoading ? 'block' : 'none';
 }
 
+export function toggleRefreshing(isRefreshing) {
+    DOM.refreshStatus.hidden = !isRefreshing;
+}
+
 export function filterSongs(songs) {
     updateSongList(getFilteredSongs(songs));
 }
@@ -187,17 +211,23 @@ export function normalizeString(str) {
 }
 
 export function getFilteredSongs(songs) {
-    const titleSearchValue = normalizeString(DOM.filters.title.value);
+    const searchTerms = normalizeString(DOM.filters.search.value).split(/\s+/).filter(Boolean);
     const bandFilterValue = getBandFilterValue();
     const languageFilterValue = DOM.filters.language.value;
 
     return songs.filter(song => {
-        if (!song.band?.trim() || !song.title?.trim()) return false;
         if (bandFilterValue && song.band !== bandFilterValue) return false;
         if (languageFilterValue && song.language !== languageFilterValue) return false;
-        if (titleSearchValue && !normalizeString(song.title).includes(titleSearchValue)) return false;
+        if (searchTerms.length > 0 && !matchesSearch(song, searchTerms)) return false;
         return true;
     });
+}
+
+// Every word has to appear in the title or the band, so "clapton tears"
+// finds "Tears in heaven"
+function matchesSearch(song, terms) {
+    const haystack = normalizeString(`${song.title} ${song.band}`);
+    return terms.every(term => haystack.includes(term));
 }
 
 export function populateFilterOptions(songs) {
@@ -220,9 +250,11 @@ export function updateBandFilter(songs) {
 }
 
 function updateLanguageFilter(songs) {
+    const selectedLanguage = DOM.filters.language.value;
+
     const allOption = document.createElement('option');
     allOption.value = '';
-    allOption.textContent = 'All';
+    allOption.textContent = 'Todos';
 
     const options = getSortedUniqueValues(songs, 'language').map(language => {
         const option = document.createElement('option');
@@ -232,6 +264,12 @@ function updateLanguageFilter(songs) {
     });
 
     DOM.filters.language.replaceChildren(allOption, ...options);
+
+    // Rebuilding the options resets the select; keep the choice when a refreshed
+    // song list still has that language
+    if (options.some(option => option.value === selectedLanguage)) {
+        DOM.filters.language.value = selectedLanguage;
+    }
 }
 
 function getSortedUniqueValues(objectList, key) {

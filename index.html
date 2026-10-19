@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 
 <head>
     <meta charset="UTF-8">
@@ -18,12 +18,12 @@
     <link rel="manifest" href="manifest.json" />
 
     <!-- SEO Meta Tags -->
-    <meta name="description" content="Guitar Jukebox - Curated songs list to play">
-    <meta name="keywords" content="songs, guitar, chords, tabs">
+    <meta name="description" content="Guitar Jukebox - Canciones seleccionadas para tocar en guitarra">
+    <meta name="keywords" content="canciones, guitarra, acordes, tablaturas">
 
     <!-- Open Graph Meta Tags -->
     <meta property="og:title" content="Guitar Jukebox" />
-    <meta property="og:description" content="Curated songs list to play on guitar" />
+    <meta property="og:description" content="Canciones seleccionadas para tocar en guitarra" />
     <meta property="og:image" content="https://mbacelo.github.io/guitarJukebox/images/socialMediaCover.png" />
     <meta property="og:url" content="https://mbacelo.github.io/guitarJukebox" />
     <meta property="og:type" content="website" />
@@ -45,9 +45,9 @@
 <body>
     <header>
         <h1>Guitar Jukebox <i class="fa-solid fa-guitar app-icon" aria-hidden="true"></i></h1>
-        <button id="share-app-button" type="button" class="share-app-button" aria-label="Share this app">
+        <button id="share-app-button" type="button" class="share-app-button" aria-label="Compartir la app">
             <i class="fa-solid fa-share-nodes" aria-hidden="true"></i>
-            <span class="share-app-button-text">Share app</span>
+            <span class="share-app-button-text">Compartir</span>
         </button>
     </header>
     <main>
@@ -55,16 +55,16 @@
             <div>
                 <label for="language-filter">
                     <i class="fa-solid fa-globe label-icon" aria-hidden="true"></i>
-                    Language
+                    Idioma
                 </label>
                 <select id="language-filter" class="filter-selector">
-                    <option value="">All</option>
+                    <option value="">Todos</option>
                 </select>
             </div>
             <div>
                 <label for="band-filter-input">
                     <i class="fa-solid fa-microphone-lines label-icon" aria-hidden="true"></i>
-                    Band
+                    Artista
                 </label>
                 <div id="band-filter" class="combobox filter-selector">
                     <input
@@ -76,45 +76,51 @@
                         aria-expanded="false"
                         aria-controls="band-filter-list"
                         autocomplete="off"
-                        value="All">
-                    <button type="button" class="combobox-clear" aria-label="Clear band filter" tabindex="-1">
+                        value="Todos">
+                    <button type="button" class="combobox-clear" aria-label="Quitar filtro de artista" tabindex="-1">
                         <i class="fa-solid fa-xmark" aria-hidden="true"></i>
                     </button>
                     <ul id="band-filter-list" class="combobox-list" role="listbox" hidden></ul>
                 </div>
             </div>
             <div>
-                <label for="title-search">
+                <label for="song-search">
                     <i class="fa-solid fa-magnifying-glass label-icon" aria-hidden="true"></i>
-                    Title
+                    Buscar
                 </label>
-                <input type="search" id="title-search" placeholder="Search by title…" class="filter-selector">
+                <input type="search" id="song-search" placeholder="Canción o artista…" class="filter-selector">
             </div>
         </section>
         <section class="random-song-section">
             <button id="random-song-button" class="random-song-button">
                 <i class="fa-solid fa-music button-icon" aria-hidden="true"></i>
-                Pick a Random Song
+                Elegir una canción al azar
             </button>
             <div id="random-song-container" class="random-song-container" aria-live="polite"></div>
         </section>
         <section class="song-list-section">
-            <p id="song-count" class="song-count" aria-live="polite"></p>
+            <div class="list-meta">
+                <span id="refresh-status" class="refresh-status" hidden>
+                    <i class="fa-solid fa-rotate fa-spin" aria-hidden="true"></i>
+                    Actualizando…
+                </span>
+                <p id="song-count" class="song-count" aria-live="polite"></p>
+            </div>
             <div class="table-container">
             <div id="loader" class="song-list-loader">
                 <div class="loader-spinner"></div>
-                <h3>Loading songs…</h3>
+                <h3>Cargando canciones…</h3>
             </div>
             <table>
                 <thead>
                     <tr id="songs-list-header">
                         <th id="band-header" class="col-band">
-                            <button type="button" class="sort-button">Band <span class="sort-indicator"></span></button>
+                            <button type="button" class="sort-button">Artista <span class="sort-indicator"></span></button>
                         </th>
                         <th id="title-header" class="col-title">
-                            <button type="button" class="sort-button">Song Title <span class="sort-indicator"></span></button>
+                            <button type="button" class="sort-button">Canción <span class="sort-indicator"></span></button>
                         </th>
-                        <th class="col-share" aria-label="Share"></th>
+                        <th class="col-share" aria-label="Compartir"></th>
                     </tr>
                 </thead>
                 <tbody id="song-list">
@@ -124,6 +130,8 @@
             </div>
         </section>
     </main>
+
+    <div id="toast" class="toast" role="status"></div>
 
     <!-- Tippy.js JS -->
     <script src="https://unpkg.com/@popperjs/core@2.11.8/dist/umd/popper.min.js"

@@ -1,11 +1,17 @@
-import { fetchSongs } from './api.js';
-import { DOM, toggleLoader, populateFilterOptions, updateBandFilter, filterSongs, setOnClearFilters, shareApp } from './dom-utils.js';
-import { initBandCombobox, setOnBandFilterChange, setBandFilterValue } from './band-combobox.js';
+import { fetchSongs, getCachedSongs } from './api.js';
+import { DOM, toggleLoader, toggleRefreshing, showToast, populateFilterOptions, updateBandFilter, filterSongs, setOnClearFilters, shareApp } from './dom-utils.js';
+import { initBandCombobox, setOnBandFilterChange, setBandFilterValue, getBandFilterValue } from './band-combobox.js';
 import { displayRandomSong } from './random-song.js';
 
 const sortKeys = ['band', 'title'];
-let currentSortKey = null;
+// Query-string keys mirroring the filters, so a filtered view can be linked to
+const URL_PARAMS = { search: 'q', language: 'idioma', band: 'artista' };
+// Module-level so the event handlers always see the latest list, even after a
+// fresh copy replaces the cached one
+let songs = [];
+let currentSortKey = 'band';
 let currentSortDirection = 'asc';
+let listenersAttached = false;
 
 function registerServiceWorker() {
     if (!('serviceWorker' in navigator)) return;
@@ -25,20 +31,63 @@ export async function initApp() {
     await loadSongs();
 }
 
+// Stale-while-revalidate: show the songs saved on the last visit right away,
+// then always fetch the sheet and re-render only if something changed
 async function loadSongs() {
-    DOM.songList.replaceChildren();
-    toggleLoader(true);
+    const shownSnapshot = showCachedSongs();
+    if (shownSnapshot) {
+        toggleLoader(false);
+        toggleRefreshing(true);
+    } else {
+        DOM.songList.replaceChildren();
+        toggleLoader(true);
+    }
+
     try {
-        const songs = await fetchSongs();
-        populateFilterOptions(songs);
-        setupEventListeners(songs);
-        sortSongs(songs, 'band');
+        const freshSongs = await fetchSongs();
+        if (JSON.stringify(freshSongs) !== shownSnapshot) showSongs(freshSongs);
     } catch (error) {
         console.error('Error fetching songs:', error)
-        displayErrorMessage('There was an error loading the songs.');
+        if (shownSnapshot) {
+            showToast('No se pudo actualizar la lista');
+        } else {
+            displayErrorMessage('No se pudieron cargar las canciones.');
+        }
     }
     finally {
         toggleLoader(false);
+        toggleRefreshing(false);
+    }
+}
+
+// Renders the cached songs, if any, and returns them serialized for comparison
+// with the fresh copy (taken before rendering, since sorting reorders the array)
+function showCachedSongs() {
+    const cachedSongs = getCachedSongs();
+    if (!cachedSongs) return null;
+
+    const snapshot = JSON.stringify(cachedSongs);
+    try {
+        showSongs(cachedSongs);
+        return snapshot;
+    } catch (error) {
+        // Fall back to a normal load rather than failing on every visit
+        console.warn('Failed to render cached songs:', error);
+        return null;
+    }
+}
+
+function showSongs(newSongs) {
+    const isFirstRender = !listenersAttached;
+    songs = newSongs;
+    populateFilterOptions(songs);
+    // Also on refresh: a deep-linked language/band may exist only in the fresh data
+    applyFiltersFromUrl({ restoreSearch: isFirstRender });
+    applySort();
+    if (isFirstRender) {
+        // Last, so a failure above can't leave listeners for Retry to duplicate
+        setupEventListeners();
+        listenersAttached = true;
     }
 }
 
@@ -56,7 +105,7 @@ function displayErrorMessage(message) {
     const retryButton = document.createElement('button');
     retryButton.type = 'button';
     retryButton.className = 'empty-state-action';
-    retryButton.innerHTML = '<i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Retry';
+    retryButton.innerHTML = '<i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Reintentar';
     retryButton.addEventListener('click', () => loadSongs());
     cell.appendChild(retryButton);
 
@@ -64,32 +113,81 @@ function displayErrorMessage(message) {
     DOM.songList.replaceChildren(row);
 }
 
-function setupEventListeners(songs) {
+function setupEventListeners() {
+    const applyFilters = () => {
+        filterSongs(songs);
+        syncFiltersToUrl();
+    };
+
     initBandCombobox();
-    setOnBandFilterChange(() => filterSongs(songs));
+    setOnBandFilterChange(applyFilters);
     DOM.filters.language.addEventListener('change', () => {
         updateBandFilter(songs);
-        filterSongs(songs);
+        applyFilters();
     });
-    DOM.filters.title.addEventListener('input', debounce(() => filterSongs(songs), 300));
+    DOM.filters.search.addEventListener('input', debounce(applyFilters, 300));
     DOM.randomSongButton.addEventListener('click', () => displayRandomSong(songs));
-    DOM.headers.band.addEventListener('click', () => sortSongs(songs, 'band'));
-    DOM.headers.title.addEventListener('click', () => sortSongs(songs, 'title'));
+    DOM.headers.band.addEventListener('click', () => sortSongs('band'));
+    DOM.headers.title.addEventListener('click', () => sortSongs('title'));
     DOM.shareAppButton.addEventListener('click', shareApp);
 
     setOnClearFilters(() => {
         DOM.filters.language.value = '';
         setBandFilterValue('');
-        DOM.filters.title.value = '';
+        DOM.filters.search.value = '';
         updateBandFilter(songs);
-        filterSongs(songs);
+        applyFilters();
     });
 }
 
-function sortSongs(songs, key) {
+// Language and band changes are written to the URL immediately, so re-reading
+// them is safe at any time; the search box is only restored on the first
+// render, because its debounce can leave the URL behind what was typed
+function applyFiltersFromUrl({ restoreSearch }) {
+    const params = new URLSearchParams(location.search);
+
+    const language = params.get(URL_PARAMS.language);
+    if ([...DOM.filters.language.options].some(option => option.value === language)) {
+        DOM.filters.language.value = language;
+    }
+
+    // Only when it differs, so a refresh doesn't overwrite text being typed in
+    // the band combobox; updateBandFilter drops it if that language lacks it
+    const band = params.get(URL_PARAMS.band) ?? '';
+    if (band !== getBandFilterValue()) setBandFilterValue(band);
+    updateBandFilter(songs);
+
+    // Only when the URL has a query: don't wipe what was typed while loading
+    const query = params.get(URL_PARAMS.search);
+    if (restoreSearch && query !== null) DOM.filters.search.value = query;
+}
+
+function syncFiltersToUrl() {
+    // Start from the current query so unrelated params (e.g. utm_*) survive
+    const params = new URLSearchParams(location.search);
+    const values = {
+        search: DOM.filters.search.value.trim(),
+        language: DOM.filters.language.value,
+        band: getBandFilterValue(),
+    };
+    for (const [filter, key] of Object.entries(URL_PARAMS)) {
+        if (values[filter]) params.set(key, values[filter]);
+        else params.delete(key);
+    }
+    const query = params.toString();
+    history.replaceState(null, '', query ? `?${query}` : location.pathname);
+}
+
+// Header click: toggle the direction (or switch key), then re-sort
+function sortSongs(key) {
     updateSortDirection(key);
-    songs.sort(createComparer(key));
-    updateSortIndicators(key);
+    applySort();
+}
+
+// Re-sort with the current key and direction, without toggling, and re-render
+function applySort() {
+    songs.sort(createComparer(currentSortKey));
+    updateSortIndicators(currentSortKey);
     filterSongs(songs);
 }
 
