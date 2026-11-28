@@ -2,6 +2,7 @@ import { fetchSongs, getCachedSongs } from './api.js';
 import { DOM, toggleLoader, toggleRefreshing, showToast, populateFilterOptions, updateBandFilter, filterSongs, setOnClearFilters, shareApp } from './dom-utils.js';
 import { initBandCombobox, setOnBandFilterChange, setBandFilterValue, getBandFilterValue } from './band-combobox.js';
 import { displayRandomSong } from './random-song.js';
+import { initTooltips } from './tooltip.js';
 
 const sortKeys = ['band', 'title'];
 // Query-string keys mirroring the filters, so a filtered view can be linked to
@@ -28,6 +29,7 @@ function registerServiceWorker() {
 
 export async function initApp() {
     registerServiceWorker();
+    initTooltips();
     await loadSongs();
 }
 

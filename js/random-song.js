@@ -1,4 +1,4 @@
-import { DOM, getFilteredSongs, initializeTooltip, createShareButton } from './dom-utils.js';
+import { DOM, getFilteredSongs, createShareButton } from './dom-utils.js';
 
 const RETURNED_SONGS_KEY = 'returnedSongsUrls';
 
@@ -29,8 +29,8 @@ export function displayRandomSong(songs) {
     if (randomSong.notes) {
         const tooltipIcon = document.createElement('i');
         tooltipIcon.className = 'fa-solid fa-circle-info tooltip-icon';
-        tooltipIcon.id = 'note-tooltip-random-song';
-        tooltipIcon.setAttribute('data-tippy-content', randomSong.notes);
+        tooltipIcon.dataset.tooltip = randomSong.notes;
+        tooltipIcon.dataset.tooltipPlacement = 'bottom-end';
         title.appendChild(tooltipIcon);
     }
 
@@ -67,10 +67,6 @@ export function displayRandomSong(songs) {
     card.appendChild(meta);
 
     DOM.randomSongContainer.replaceChildren(card);
-
-    if (randomSong.notes) {
-        initializeTooltip('#note-tooltip-random-song', { placement: 'bottom-end' });
-    }
 
     DOM.randomSongContainer.classList.add('random-song-animation');
 }

@@ -124,7 +124,7 @@ function updateSongList(songs) {
         if (song.notes) {
             const songNotes = document.createElement('i');
             songNotes.className = 'fa-solid fa-circle-info tooltip-icon';
-            songNotes.setAttribute('data-tippy-content', song.notes);
+            songNotes.dataset.tooltip = song.notes;
             songLinkCell.appendChild(songNotes);
         }
 
@@ -140,8 +140,6 @@ function updateSongList(songs) {
     });
 
     DOM.songList.replaceChildren(fragment);
-
-    initializeTooltip('#song-list .tooltip-icon');
 }
 
 function updateSongCount(count) {
@@ -183,15 +181,6 @@ function hideEmptyState() {
     if (DOM.songTable) {
         DOM.songTable.style.display = '';
     }
-}
-
-export function initializeTooltip(selector, options = {}) {
-    tippy(selector, {
-        placement: 'auto',
-        arrow: true,
-        interactive: true,
-        ...options,
-    });
 }
 
 export function toggleLoader(isLoading) {

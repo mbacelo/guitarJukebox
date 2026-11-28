@@ -25,11 +25,15 @@ The codebase follows an ES6 module pattern. The HTML loads `event-handlers.js` a
   - Sharing: Web Share API (title + "title – band" text + url) → clipboard copy with a toast → WhatsApp as a last resort
   - `getFilteredSongs` / `filterSongs` (reads filter values, returns filtered songs)
   - `normalizeString` (NFD + diacritic strip) for accent-insensitive search
-  - `initializeTooltip` wraps Tippy.js setup
 
 - **band-combobox.js**: The searchable band-filter combobox
   - Self-contained component with its own keyboard nav and option list
   - Exposes `initBandCombobox`, `setBandFilterValue`, `getBandFilterValue`, `setBandOptions`, `setOnBandFilterChange`
+
+- **tooltip.js**: Note tooltips
+  - `initTooltips()` (called once from `initApp`) creates one shared tooltip and wires it by event delegation, so freshly rendered icons need no setup
+  - Any `.tooltip-icon` with a `data-tooltip` attribute gets one; `data-tooltip-placement` pins a side (the random-song card uses `bottom-end`), otherwise Floating UI's `autoPlacement` picks the roomiest side
+  - Opens on mouse hover (stays open while hovering the tooltip) or on tap; closes on tapping elsewhere, Escape, or when its icon is re-rendered away
 
 - **random-song.js**: Random song picker
   - Renders the random-song card
@@ -126,9 +130,8 @@ To test with different scenarios, modify `test-songs-data.js`. The test data inc
 ## External Dependencies
 
 - **Font Awesome 7.3.1**: Icons (guitar icon, info tooltips)
-- **Tippy.js 6**: Tooltip functionality for song notes
+- **Floating UI 1.8** (`@floating-ui/core` + `@floating-ui/dom` UMD builds, global `FloatingUIDOM`): Tooltip positioning for song notes
 - **Google Tag Manager**: Analytics (ID: GTM-NHZZZX6T)
-- **Popper.js**: Tooltip positioning (Tippy.js dependency)
 
 CDN `<link>`/`<script>` tags use pinned versions with SRI (`integrity` + `crossorigin`) attributes. When bumping a version, recompute the hash: `curl -sL <url> | openssl dgst -sha384 -binary | openssl base64 -A`.
 

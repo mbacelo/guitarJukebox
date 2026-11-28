@@ -955,6 +955,35 @@ header {
     color: var(--accent);
 }
 
+/* Positioned by js/tooltip.js (Floating UI) */
+.tooltip {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 60;
+    width: max-content;
+    max-width: min(350px, calc(100vw - 16px));
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-sm);
+    background: var(--ink-900);
+    color: var(--white);
+    font-size: var(--text-sm);
+    line-height: var(--leading-normal);
+}
+
+.tooltip-arrow {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    background: inherit;
+    transform: rotate(45deg);
+}
+
+.tooltip[data-side="top"] .tooltip-arrow { bottom: -4px; }
+.tooltip[data-side="bottom"] .tooltip-arrow { top: -4px; }
+.tooltip[data-side="left"] .tooltip-arrow { right: -4px; }
+.tooltip[data-side="right"] .tooltip-arrow { left: -4px; }
+
 /* ===================================
    Animations
    =================================== */

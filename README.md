@@ -14,7 +14,7 @@ A Progressive Web App for browsing a curated list of guitar songs — search by 
 - **Sorting** — click the Band or Song Title header to sort; click again to flip direction. Comparison is locale-aware (`Intl.Collator`, base sensitivity) with a secondary sort on the other column.
 - **Random song** — picks from the currently filtered list and remembers what it already showed (in `localStorage`) so it doesn't repeat until the pool runs out.
 - **Sharing** — share the app or a song (title, artist and link) via the Web Share API. Where that isn't available the link is copied to the clipboard, with WhatsApp as a last resort.
-- **Notes** — songs with notes show an info icon with a Tippy.js tooltip.
+- **Notes** — songs with notes show an info icon with a tooltip (hover, or tap on touch screens).
 - **Installable** — PWA manifest plus a minimal service worker, so it can be installed to a home screen or desktop.
 
 ## Getting started
@@ -66,7 +66,7 @@ Each song looks like this:
 Loaded from CDNs with pinned versions and SRI hashes:
 
 - [Font Awesome](https://fontawesome.com/) 7.3.1 — icons
-- [Tippy.js](https://atomiks.github.io/tippyjs/) 6 + Popper.js — note tooltips
+- [Floating UI](https://floating-ui.com/) 1.8 — note tooltip positioning
 - Google Fonts (Playfair Display, Inter)
 - Google Tag Manager — analytics
 
