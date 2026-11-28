@@ -31,7 +31,8 @@ function saveCachedSongs(songs) {
 
 // Google Sheets hands number-like cells over as numbers (a song called "1979",
 // a note like "110"), so every field is coerced to trimmed text here, before
-// the rest of the app sees it
+// the rest of the app sees it. Rows need a title, a band and an http(s) link:
+// an empty link would open the app itself, and the random picker keys on it
 function normalizeSongs(data) {
     if (!Array.isArray(data)) {
         throw new Error('Unexpected API response: expected a list of songs');
@@ -40,7 +41,7 @@ function normalizeSongs(data) {
         .map(song => Object.fromEntries(
             SONG_FIELDS.map(field => [field, String(song?.[field] ?? '').trim()])
         ))
-        .filter(song => song.title && song.band);
+        .filter(song => song.title && song.band && /^https?:\/\//i.test(song.url));
 }
 
 function isLocalhost() {

@@ -385,10 +385,12 @@ input::placeholder {
     cursor: not-allowed;
 }
 
-.random-song-button:hover:not(:disabled) {
-    background-color: var(--accent-hover);
-    box-shadow: var(--shadow-lg);
-    transform: scale(1.02);
+@media (hover: hover) {
+    .random-song-button:hover:not(:disabled) {
+        background-color: var(--accent-hover);
+        box-shadow: var(--shadow-lg);
+        transform: scale(1.02);
+    }
 }
 
 .random-song-button:active {
@@ -508,7 +510,7 @@ input::placeholder {
 }
 
 .random-song-card .tooltip-icon {
-    margin-left: var(--space-1);
+    margin-left: 0;
 }
 
 /* ===================================
@@ -601,9 +603,11 @@ th {
     white-space: nowrap;
 }
 
-th:hover {
-    color: var(--accent);
-    background-color: var(--accent-soft);
+@media (hover: hover) {
+    th:hover {
+        color: var(--accent);
+        background-color: var(--accent-soft);
+    }
 }
 
 #songs-list-header th.col-band {
@@ -664,9 +668,21 @@ td.cell-band {
     font-weight: var(--font-medium);
 }
 
+/* The link's ::after stretches over the whole cell, so the cell is the tap
+   target, not just the text; the notes button sits above it (z-index) */
+td.cell-title {
+    position: relative;
+}
+
 td.cell-title a {
     color: var(--ink-700);
     text-decoration: none;
+}
+
+td.cell-title a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
 }
 
 td.cell-title a:hover {
@@ -686,12 +702,14 @@ tbody tr:nth-child(even) {
     background-color: var(--surface-alt);
 }
 
-tbody tr:hover {
-    background-color: var(--accent-soft);
-}
+@media (hover: hover) {
+    tbody tr:hover {
+        background-color: var(--accent-soft);
+    }
 
-tbody tr:hover td.cell-band {
-    color: var(--accent);
+    tbody tr:hover td.cell-band {
+        color: var(--accent);
+    }
 }
 
 /* ===================================
@@ -868,6 +886,15 @@ header {
     cursor: pointer;
     transition: background-color var(--transition-fast), color var(--transition-fast);
     vertical-align: middle;
+    position: relative;
+}
+
+/* Invisible 40px tap target around the 28px button */
+.share-song-button::before,
+.tooltip-icon::before {
+    content: '';
+    position: absolute;
+    inset: -6px;
 }
 
 .share-song-button:hover {
@@ -945,10 +972,29 @@ header {
 }
 
 .tooltip-icon {
-    cursor: pointer;
-    margin-left: var(--space-2);
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    margin-left: var(--space-1);
+    padding: 0;
+    background: transparent;
+    border: none;
+    border-radius: var(--radius-full);
     color: var(--ink-400);
+    font: inherit;
+    cursor: pointer;
+    vertical-align: middle;
     transition: color var(--transition-fast);
+}
+
+.tooltip-icon:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+    color: var(--accent);
 }
 
 .tooltip-icon:hover {
@@ -1040,8 +1086,11 @@ header {
     }
 
     h1 {
-        font-size: var(--text-3xl);
+        /* Scales down on narrow phones so the title fits on one line while
+           staying clear of the round share button pinned to the top right */
+        font-size: min(var(--text-3xl), 7vw);
         margin: var(--space-2) 0 var(--space-2) 0;
+        padding-inline: 2.5rem;
     }
 
     h1::after {
@@ -1094,7 +1143,8 @@ header {
         width: auto;
         flex: 1;
         padding: var(--space-2) var(--space-3);
-        font-size: var(--text-sm);
+        /* 16px: iOS Safari zooms in on focus for anything smaller */
+        font-size: var(--text-base);
     }
 
     .combobox.filter-selector {
@@ -1104,11 +1154,6 @@ header {
     .combobox-input {
         padding: var(--space-2) var(--space-3);
         padding-right: var(--space-8);
-    }
-
-    select,
-    input {
-        font-size: var(--text-sm);
     }
 
     th,
@@ -1128,7 +1173,8 @@ header {
     .random-song-card {
         min-width: 0;
         width: 100%;
-        padding: var(--space-4) var(--space-5);
+        /* Right padding keeps long titles clear of the close button */
+        padding: var(--space-4) var(--space-10) var(--space-4) var(--space-5);
     }
 
     .random-song-card .card-title {

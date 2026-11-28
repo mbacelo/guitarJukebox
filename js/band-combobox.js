@@ -30,9 +30,10 @@ export function initBandCombobox() {
     const clear = DOM.filters.bandClear;
     const container = DOM.filters.band;
 
+    // Always the full list: filtering by the selected name would hide the
+    // other artists; typing (which replaces the selected text) narrows it
     const open = () => {
-        const query = getBandFilterValue() ? input.value : '';
-        renderList(query);
+        renderList('');
         list.hidden = false;
         input.setAttribute('aria-expanded', 'true');
         container.classList.add('is-open');

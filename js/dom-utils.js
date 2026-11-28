@@ -26,6 +26,10 @@ export const DOM = {
     }
 };
 
+// Locale-aware, case- and accent-insensitive ordering for the table and the
+// filter dropdowns alike, so "Ángeles" sorts with the A's, not after "Z"
+export const collator = new Intl.Collator(undefined, { sensitivity: 'base' });
+
 const APP_URL = 'https://mbacelo.github.io/guitarJukebox';
 const TOAST_DURATION_MS = 2500;
 
@@ -75,11 +79,22 @@ export function createShareButton(song, { labeled = false } = {}) {
     button.setAttribute('aria-label', `Compartir “${song.title}” de ${song.band}`);
     const icon = '<i class="fa-solid fa-share-nodes" aria-hidden="true"></i>';
     button.innerHTML = labeled ? `${icon}Compartir` : icon;
-    button.addEventListener('click', (event) => {
-        event.preventDefault();
-        event.stopPropagation();
+    button.addEventListener('click', () => {
         shareLink({ title: song.title, text: `${song.title} – ${song.band}`, url: song.url });
     });
+    return button;
+}
+
+// The notes icon is a button so it can be reached by keyboard; tooltip.js
+// opens the note from data-tooltip on click, hover or focus + Enter
+export function createNotesButton(notes, placement) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'tooltip-icon';
+    button.setAttribute('aria-label', 'Notas');
+    button.dataset.tooltip = notes;
+    if (placement) button.dataset.tooltipPlacement = placement;
+    button.innerHTML = '<i class="fa-solid fa-circle-info" aria-hidden="true"></i>';
     return button;
 }
 
@@ -121,12 +136,7 @@ function updateSongList(songs) {
         songLink.textContent = song.title;
         songLinkCell.appendChild(songLink);
 
-        if (song.notes) {
-            const songNotes = document.createElement('i');
-            songNotes.className = 'fa-solid fa-circle-info tooltip-icon';
-            songNotes.dataset.tooltip = song.notes;
-            songLinkCell.appendChild(songNotes);
-        }
+        if (song.notes) songLinkCell.appendChild(createNotesButton(song.notes));
 
         tr.appendChild(songLinkCell);
 
@@ -264,5 +274,5 @@ function updateLanguageFilter(songs) {
 function getSortedUniqueValues(objectList, key) {
     return [...new Set(objectList.map(entity => entity[key]))]
         .filter(value => value !== '')
-        .sort();
+        .sort(collator.compare);
 }

@@ -1,5 +1,5 @@
 import { fetchSongs, getCachedSongs } from './api.js';
-import { DOM, toggleLoader, toggleRefreshing, showToast, populateFilterOptions, updateBandFilter, filterSongs, setOnClearFilters, shareApp } from './dom-utils.js';
+import { DOM, toggleLoader, toggleRefreshing, showToast, populateFilterOptions, updateBandFilter, filterSongs, setOnClearFilters, shareApp, collator } from './dom-utils.js';
 import { initBandCombobox, setOnBandFilterChange, setBandFilterValue, getBandFilterValue } from './band-combobox.js';
 import { displayRandomSong } from './random-song.js';
 import { initTooltips } from './tooltip.js';
@@ -203,7 +203,6 @@ function updateSortDirection(key) {
 }
 
 function createComparer(key) {
-    const collator = new Intl.Collator(undefined, { sensitivity: 'base' });
     const directionMultiplier = currentSortDirection === 'asc' ? 1 : -1;
     return (a, b) => {
         let result = collator.compare(a[key], b[key]) * directionMultiplier;

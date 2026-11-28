@@ -15,7 +15,7 @@ The codebase follows an ES6 module pattern. The HTML loads `event-handlers.js` a
 - **api.js**: Data fetching layer
   - Fetches songs from Google Apps Script API in production
   - On localhost, dynamically imports `test-songs-data.js` (test data is not shipped in production loads)
-  - `normalizeSongs` coerces every field to trimmed text (Google Sheets sends number-like cells such as `1979` as numbers) and drops rows without a title or band, so the rest of the app can assume strings
+  - `normalizeSongs` coerces every field to trimmed text (Google Sheets sends number-like cells such as `1979` as numbers) and drops rows without a title, a band or an http(s) `url` (an empty link would open the app itself, and the random picker keys on it), so the rest of the app can assume strings
   - Every successful fetch is saved to localStorage (key: `cachedSongs`); `getCachedSongs()` reads it back (normalized) for the instant first render
   - API URL: `https://script.google.com/macros/s/AKfycbyYOOuMhFxVgppb_ZmnsB4MgbVfDuxR0WMdKfoN-BbFD1cHSFq75mupaP6yz9PXHspc/exec`
 
@@ -25,6 +25,9 @@ The codebase follows an ES6 module pattern. The HTML loads `event-handlers.js` a
   - Sharing: Web Share API (title + "title – band" text + url) → clipboard copy with a toast → WhatsApp as a last resort
   - `getFilteredSongs` / `filterSongs` (reads filter values, returns filtered songs)
   - `normalizeString` (NFD + diacritic strip) for accent-insensitive search
+  - `collator` (`Intl.Collator`, base sensitivity), shared by the table sort and the filter dropdowns
+  - `createNotesButton` renders the notes icon as a `<button class="tooltip-icon">` (keyboard-reachable), used by the table and the random-song card
+  - The title cell's link is stretched over the whole cell (`::after`), so the cell is the tap target; the share and notes buttons have invisible 40px hit areas
 
 - **band-combobox.js**: The searchable band-filter combobox
   - Self-contained component with its own keyboard nav and option list
@@ -32,6 +35,7 @@ The codebase follows an ES6 module pattern. The HTML loads `event-handlers.js` a
 
 - **tooltip.js**: Note tooltips
   - `initTooltips()` (called once from `initApp`) creates one shared tooltip and wires it by event delegation, so freshly rendered icons need no setup
+  - Floating UI is read from `window.FloatingUIDOM` inside `initTooltips()`, not at import time: if the CDN script fails, notes just don't open instead of the whole module graph failing
   - Any `.tooltip-icon` with a `data-tooltip` attribute gets one; `data-tooltip-placement` pins a side (the random-song card uses `bottom-end`), otherwise Floating UI's `autoPlacement` picks the roomiest side
   - Opens on mouse hover (stays open while hovering the tooltip) or on tap; closes on tapping elsewhere, Escape, or when its icon is re-rendered away
 

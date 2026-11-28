@@ -1,4 +1,4 @@
-import { DOM, getFilteredSongs, createShareButton } from './dom-utils.js';
+import { DOM, getFilteredSongs, createShareButton, createNotesButton } from './dom-utils.js';
 
 const RETURNED_SONGS_KEY = 'returnedSongsUrls';
 
@@ -26,13 +26,7 @@ export function displayRandomSong(songs) {
     title.className = 'card-title';
     title.textContent = randomSong.title;
 
-    if (randomSong.notes) {
-        const tooltipIcon = document.createElement('i');
-        tooltipIcon.className = 'fa-solid fa-circle-info tooltip-icon';
-        tooltipIcon.dataset.tooltip = randomSong.notes;
-        tooltipIcon.dataset.tooltipPlacement = 'bottom-end';
-        title.appendChild(tooltipIcon);
-    }
+    if (randomSong.notes) title.appendChild(createNotesButton(randomSong.notes, 'bottom-end'));
 
     card.appendChild(title);
 
@@ -101,7 +95,8 @@ function pickRandomSong(filteredSongs, fullSongsList) {
 function loadReturnedUrls() {
     try {
         const stored = localStorage.getItem(RETURNED_SONGS_KEY);
-        return stored ? JSON.parse(stored) : [];
+        const urls = stored ? JSON.parse(stored) : [];
+        return Array.isArray(urls) ? urls : [];
     } catch (error) {
         console.warn('Failed to load from localStorage:', error);
         return [];

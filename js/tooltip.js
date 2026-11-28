@@ -1,5 +1,3 @@
-const { computePosition, autoUpdate, offset, flip, autoPlacement, shift, arrow } = window.FloatingUIDOM;
-
 const HIDE_DELAY_MS = 150;
 const ARROW_SIZE = 8;
 
@@ -9,11 +7,20 @@ let arrowElement;
 let reference = null;
 let stopAutoUpdate = null;
 let hideTimer = null;
+// Floating UI's UMD global, read at init rather than import time: if its CDN
+// script fails to load, notes just don't open instead of the app not starting
+let floating;
 
 // One shared tooltip for every `.tooltip-icon`, wired by delegation so icons
 // rendered later need no setup. The text comes from the icon's data-tooltip;
 // data-tooltip-placement pins a side, otherwise it opens where there's most room
 export function initTooltips() {
+    floating = window.FloatingUIDOM;
+    if (!floating) {
+        console.warn('Floating UI not loaded; note tooltips are disabled');
+        return;
+    }
+
     tooltip = document.createElement('div');
     tooltip.className = 'tooltip';
     tooltip.setAttribute('role', 'tooltip');
@@ -54,7 +61,7 @@ function show(icon) {
     reference = icon;
     content.textContent = icon.dataset.tooltip;
     tooltip.hidden = false;
-    stopAutoUpdate = autoUpdate(icon, tooltip, updatePosition);
+    stopAutoUpdate = floating.autoUpdate(icon, tooltip, updatePosition);
 }
 
 function hide() {
@@ -75,6 +82,7 @@ async function updatePosition() {
     // The song list re-renders under an open tooltip when a filter changes
     if (!target.isConnected) return hide();
 
+    const { computePosition, offset, flip, autoPlacement, shift, arrow } = floating;
     const pinnedPlacement = target.dataset.tooltipPlacement;
     const { x, y, placement, middlewareData } = await computePosition(target, tooltip, {
         placement: pinnedPlacement ?? 'top',
