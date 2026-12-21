@@ -8,7 +8,8 @@ const CACHED_SONGS_KEY = 'cachedSongs';
 export function getCachedSongs() {
     try {
         const stored = localStorage.getItem(CACHED_SONGS_KEY);
-        return stored ? normalizeSongs(JSON.parse(stored)) : null;
+        const songs = stored ? normalizeSongs(JSON.parse(stored)) : [];
+        return songs.length > 0 ? songs : null;
     } catch (error) {
         console.warn('Failed to read cached songs:', error);
         return null;
@@ -16,7 +17,10 @@ export function getCachedSongs() {
 }
 
 export async function fetchSongs() {
-    const songs = isLocalhost() ? await fetchTestSongs() : normalizeSongs(await fetchSongsFromAPI());
+    const songs = normalizeSongs(isLocalhost() ? await fetchTestSongs() : await fetchSongsFromAPI());
+    // A renamed sheet column or a hiccup on the script's side can leave no
+    // valid rows: fail, so the cached list stays, rather than save an empty one
+    if (songs.length === 0) throw new Error('The song list came back empty');
     saveCachedSongs(songs);
     return songs;
 }
@@ -37,11 +41,15 @@ function normalizeSongs(data) {
     if (!Array.isArray(data)) {
         throw new Error('Unexpected API response: expected a list of songs');
     }
-    return data
+    const songs = data
         .map(song => Object.fromEntries(
             SONG_FIELDS.map(field => [field, String(song?.[field] ?? '').trim()])
         ))
         .filter(song => song.title && song.band && /^https?:\/\//i.test(song.url));
+
+    const skipped = data.length - songs.length;
+    if (skipped > 0) console.warn(`Skipped ${skipped} row(s) without a title, an artist or an http(s) link`);
+    return songs;
 }
 
 function isLocalhost() {
@@ -52,8 +60,7 @@ async function fetchTestSongs() {
     // Cache-busting query: browsers cache a *failed* dynamic import in the
     // module map, which would make the Retry button a dead end in dev
     const { testSongsData } = await import(`./test-songs-data.js?t=${Date.now()}`);
-    const songs = normalizeSongs(testSongsData);
-    return new Promise(resolve => setTimeout(() => resolve(songs), 500));
+    return new Promise(resolve => setTimeout(() => resolve(testSongsData), 500));
 }
 
 async function fetchSongsFromAPI() {

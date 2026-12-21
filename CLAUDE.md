@@ -15,8 +15,9 @@ The codebase follows an ES6 module pattern. The HTML loads `event-handlers.js` a
 - **api.js**: Data fetching layer
   - Fetches songs from Google Apps Script API in production
   - On localhost, dynamically imports `test-songs-data.js` (test data is not shipped in production loads)
-  - `normalizeSongs` coerces every field to trimmed text (Google Sheets sends number-like cells such as `1979` as numbers) and drops rows without a title, a band or an http(s) `url` (an empty link would open the app itself, and the random picker keys on it), so the rest of the app can assume strings
-  - Every successful fetch is saved to localStorage (key: `cachedSongs`); `getCachedSongs()` reads it back (normalized) for the instant first render
+  - `normalizeSongs` coerces every field to trimmed text (Google Sheets sends number-like cells such as `1979` as numbers) and drops rows without a title, a band or an http(s) `url` (an empty link would open the app itself, and the random picker keys on it), logging how many it skipped, so the rest of the app can assume strings
+  - `fetchSongs` throws when no valid row is left (e.g. a renamed sheet column), so an empty list never replaces the cache
+  - Every successful fetch is saved to localStorage (key: `cachedSongs`); `getCachedSongs()` reads it back (normalized) for the instant first render, or returns null if there's none or it's empty
   - API URL: `https://script.google.com/macros/s/AKfycbyYOOuMhFxVgppb_ZmnsB4MgbVfDuxR0WMdKfoN-BbFD1cHSFq75mupaP6yz9PXHspc/exec`
 
 - **dom-utils.js**: Rendering + shared filter/render helpers
@@ -26,26 +27,30 @@ The codebase follows an ES6 module pattern. The HTML loads `event-handlers.js` a
   - `getFilteredSongs` / `filterSongs` (reads filter values, returns filtered songs)
   - `normalizeString` (NFD + diacritic strip) for accent-insensitive search
   - `collator` (`Intl.Collator`, base sensitivity), shared by the table sort and the filter dropdowns
-  - `createNotesButton` renders the notes icon as a `<button class="tooltip-icon">` (keyboard-reachable), used by the table and the random-song card
+  - `createNotesButton` renders the notes icon as a `<button class="tooltip-icon">` (keyboard-reachable), used by the table and the random-song card; the note is also in its `aria-label`, since screen readers don't announce the tooltip
+  - `shareApp(filterQuery)` shares the app URL plus the active filters, so a filtered view can be shared from the installed app (which has no address bar)
   - The title cell's link is stretched over the whole cell (`::after`), so the cell is the tap target; the share and notes buttons have invisible 40px hit areas
 
 - **band-combobox.js**: The searchable band-filter combobox
   - Self-contained component with its own keyboard nav and option list
   - Exposes `initBandCombobox`, `setBandFilterValue`, `getBandFilterValue`, `setBandOptions`, `setOnBandFilterChange`
+  - The list closes on a click outside or when focus moves to another control (Tab, the phone keyboard's next/previous arrows); the clear button doesn't refocus the input, which would reopen the list and the phone keyboard
 
 - **tooltip.js**: Note tooltips
   - `initTooltips()` (called once from `initApp`) creates one shared tooltip and wires it by event delegation, so freshly rendered icons need no setup
   - Floating UI is read from `window.FloatingUIDOM` inside `initTooltips()`, not at import time: if the CDN script fails, notes just don't open instead of the whole module graph failing
   - Any `.tooltip-icon` with a `data-tooltip` attribute gets one; `data-tooltip-placement` pins a side (the random-song card uses `bottom-end`), otherwise Floating UI's `autoPlacement` picks the roomiest side
-  - Opens on mouse hover (stays open while hovering the tooltip) or on tap; closes on tapping elsewhere, Escape, or when its icon is re-rendered away
+  - Opens on mouse hover (stays open while hovering the tooltip) or on tap; closes on tapping the icon again, tapping elsewhere, Escape, or when its icon is re-rendered away
 
 - **random-song.js**: Random song picker
   - Renders the random-song card
-  - Tracks shown songs in localStorage (key: `returnedSongsUrls`) to avoid repetition
+  - Tracks shown songs in localStorage (key: `returnedSongsUrls`) to avoid repetition; URLs no longer in the list are ignored, and the song last shown is never drawn twice in a row unless it's the only choice
+  - Closing the card moves focus back to the random-song button
 
 - **event-handlers.js**: Application initialization and event management
   - Entry point via `initApp()` function
-  - `loadSongs()` is stale-while-revalidate: renders the cached songs immediately (with an "Actualizando…" label), always fetches the sheet, and re-renders only if the fresh list differs. If the fetch fails it keeps the cached list and shows a toast; with no cache it shows the error + Retry
+  - `loadSongs()` is stale-while-revalidate: renders the cached songs immediately (with an "Actualizando…" label), then `refreshSongs()` fetches the sheet and re-renders only if the fresh list differs from `shownSnapshot`. If the fetch fails it keeps the shown list and shows a toast; with nothing shown it shows the error + Retry
+  - `refreshSongs()` also runs when the app comes back to the foreground (`visibilitychange`, if the last fetch is over a minute old) and when the connection returns (`online`): phones resume an installed app rather than reload it. One fetch at a time
   - `songs` and the sort state are module-level, so handlers see the latest list after a refresh; `applySort()` re-sorts without toggling, `sortSongs(key)` toggles (header clicks only)
   - Registers service worker for PWA functionality
   - Wires up filter, search, sort, and random-song event listeners
@@ -135,7 +140,6 @@ To test with different scenarios, modify `test-songs-data.js`. The test data inc
 
 - **Font Awesome 7.3.1**: Icons (guitar icon, info tooltips)
 - **Floating UI 1.8** (`@floating-ui/core` + `@floating-ui/dom` UMD builds, global `FloatingUIDOM`): Tooltip positioning for song notes
-- **Google Tag Manager**: Analytics (ID: GTM-NHZZZX6T)
 
 CDN `<link>`/`<script>` tags use pinned versions with SRI (`integrity` + `crossorigin`) attributes. When bumping a version, recompute the hash: `curl -sL <url> | openssl dgst -sha384 -binary | openssl base64 -A`.
 

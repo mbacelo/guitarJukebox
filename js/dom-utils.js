@@ -33,8 +33,9 @@ export const collator = new Intl.Collator(undefined, { sensitivity: 'base' });
 const APP_URL = 'https://mbacelo.github.io/guitarJukebox';
 const TOAST_DURATION_MS = 2500;
 
-export function shareApp() {
-    shareLink({ title: 'Guitar Jukebox', url: APP_URL });
+// filterQuery: the active filters as a query string ('' when there are none)
+export function shareApp(filterQuery) {
+    shareLink({ title: 'Guitar Jukebox', url: filterQuery ? `${APP_URL}/?${filterQuery}` : APP_URL });
 }
 
 // Native share sheet where there is one; otherwise copy to the clipboard, and
@@ -86,12 +87,13 @@ export function createShareButton(song, { labeled = false } = {}) {
 }
 
 // The notes icon is a button so it can be reached by keyboard; tooltip.js
-// opens the note from data-tooltip on click, hover or focus + Enter
+// opens the note from data-tooltip on click, hover or focus + Enter. The note
+// is in the label too, since screen readers don't announce the tooltip
 export function createNotesButton(notes, placement) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'tooltip-icon';
-    button.setAttribute('aria-label', 'Notas');
+    button.setAttribute('aria-label', `Notas: ${notes}`);
     button.dataset.tooltip = notes;
     if (placement) button.dataset.tooltipPlacement = placement;
     button.innerHTML = '<i class="fa-solid fa-circle-info" aria-hidden="true"></i>';

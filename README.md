@@ -68,7 +68,6 @@ Loaded from CDNs with pinned versions and SRI hashes:
 - [Font Awesome](https://fontawesome.com/) 7.3.1 — icons
 - [Floating UI](https://floating-ui.com/) 1.8 — note tooltip positioning
 - Google Fonts (Playfair Display, Inter)
-- Google Tag Manager — analytics
 
 When bumping a version, recompute the integrity hash:
 

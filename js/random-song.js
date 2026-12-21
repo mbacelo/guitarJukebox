@@ -68,10 +68,17 @@ export function displayRandomSong(songs) {
 function dismissRandomSong() {
     DOM.randomSongContainer.classList.remove('random-song-animation');
     DOM.randomSongContainer.replaceChildren();
+    // The close button just left the page; don't drop keyboard focus to the top
+    DOM.randomSongButton.focus();
 }
 
 function pickRandomSong(filteredSongs, fullSongsList) {
-    let returnedUrls = loadReturnedUrls();
+    const storedUrls = loadReturnedUrls();
+    const lastShownUrl = storedUrls.at(-1);
+    // Forget songs no longer in the list (an edited link, a deleted row), so
+    // they don't count towards having shown every song
+    const currentUrls = new Set(fullSongsList.map(song => song.url));
+    let returnedUrls = storedUrls.filter(url => currentUrls.has(url));
 
     if (returnedUrls.length >= fullSongsList.length) {
         returnedUrls = [];
@@ -83,6 +90,12 @@ function pickRandomSong(filteredSongs, fullSongsList) {
         const filteredUrls = new Set(filteredSongs.map(song => song.url));
         returnedUrls = returnedUrls.filter(url => !filteredUrls.has(url));
         remainingSongs = filteredSongs;
+    }
+
+    // Starting over can draw the song already on screen, which looks like the
+    // button did nothing: skip it unless it's the only choice
+    if (remainingSongs.length > 1) {
+        remainingSongs = remainingSongs.filter(song => song.url !== lastShownUrl);
     }
 
     const randomSong = remainingSongs[Math.floor(Math.random() * remainingSongs.length)];

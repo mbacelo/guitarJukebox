@@ -99,15 +99,19 @@ export function initBandCombobox() {
         } else if (event.key === 'Escape' && visible) {
             event.preventDefault();
             close();
-        } else if (event.key === 'Tab' && visible) {
-            close();
         }
     });
 
+    // Focus moved to another control: Tab, or the phone keyboard's next/previous
+    // arrows. Clicks elsewhere on the page are handled by the listener below
+    container.addEventListener('focusout', (event) => {
+        if (event.relatedTarget && !container.contains(event.relatedTarget)) close();
+    });
+
+    // No refocus afterwards: that would reopen the list (and the phone keyboard)
     clear.addEventListener('click', (event) => {
         event.preventDefault();
         commit('');
-        input.focus();
     });
 
     list.addEventListener('mousedown', (event) => {

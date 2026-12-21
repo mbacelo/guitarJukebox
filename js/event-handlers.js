@@ -7,12 +7,19 @@ import { initTooltips } from './tooltip.js';
 const sortKeys = ['band', 'title'];
 // Query-string keys mirroring the filters, so a filtered view can be linked to
 const URL_PARAMS = { search: 'q', language: 'idioma', band: 'artista' };
+// Coming back to the app re-fetches the sheet if the last fetch is older than this
+const REFRESH_INTERVAL_MS = 60 * 1000;
 // Module-level so the event handlers always see the latest list, even after a
 // fresh copy replaces the cached one
 let songs = [];
 let currentSortKey = 'band';
 let currentSortDirection = 'asc';
 let listenersAttached = false;
+// The list on screen, serialized before sorting (which reorders it in place),
+// to tell whether a fresh copy changed anything; null while none is shown
+let shownSnapshot = null;
+let isFetching = false;
+let lastFetchAt = 0;
 
 function registerServiceWorker() {
     if (!('serviceWorker' in navigator)) return;
@@ -30,24 +37,41 @@ function registerServiceWorker() {
 export async function initApp() {
     registerServiceWorker();
     initTooltips();
+    // Phones resume an installed app instead of reloading it, so without these
+    // songs added to the sheet wouldn't show up until the app was force-closed
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && Date.now() - lastFetchAt >= REFRESH_INTERVAL_MS) {
+            refreshSongs();
+        }
+    });
+    window.addEventListener('online', () => refreshSongs());
     await loadSongs();
 }
 
 // Stale-while-revalidate: show the songs saved on the last visit right away,
 // then always fetch the sheet and re-render only if something changed
 async function loadSongs() {
-    const shownSnapshot = showCachedSongs();
-    if (shownSnapshot) {
-        toggleLoader(false);
-        toggleRefreshing(true);
-    } else {
+    shownSnapshot = showCachedSongs();
+    if (!shownSnapshot) {
         DOM.songList.replaceChildren();
         toggleLoader(true);
     }
+    await refreshSongs();
+}
+
+async function refreshSongs() {
+    if (isFetching) return;
+    isFetching = true;
+    lastFetchAt = Date.now();
+    if (shownSnapshot) toggleRefreshing(true);
 
     try {
         const freshSongs = await fetchSongs();
-        if (JSON.stringify(freshSongs) !== shownSnapshot) showSongs(freshSongs);
+        const freshSnapshot = JSON.stringify(freshSongs);
+        if (freshSnapshot !== shownSnapshot) {
+            showSongs(freshSongs);
+            shownSnapshot = freshSnapshot;
+        }
     } catch (error) {
         console.error('Error fetching songs:', error)
         if (shownSnapshot) {
@@ -57,6 +81,7 @@ async function loadSongs() {
         }
     }
     finally {
+        isFetching = false;
         toggleLoader(false);
         toggleRefreshing(false);
     }
@@ -131,7 +156,8 @@ function setupEventListeners() {
     DOM.randomSongButton.addEventListener('click', () => displayRandomSong(songs));
     DOM.headers.band.addEventListener('click', () => sortSongs('band'));
     DOM.headers.title.addEventListener('click', () => sortSongs('title'));
-    DOM.shareAppButton.addEventListener('click', shareApp);
+    // Shares the filtered view: the installed app has no address bar to copy it from
+    DOM.shareAppButton.addEventListener('click', () => shareApp(setFilterParams(new URLSearchParams()).toString()));
 
     setOnClearFilters(() => {
         DOM.filters.language.value = '';
@@ -166,7 +192,12 @@ function applyFiltersFromUrl({ restoreSearch }) {
 
 function syncFiltersToUrl() {
     // Start from the current query so unrelated params (e.g. utm_*) survive
-    const params = new URLSearchParams(location.search);
+    const query = setFilterParams(new URLSearchParams(location.search)).toString();
+    history.replaceState(null, '', query ? `?${query}` : location.pathname);
+}
+
+// Writes the current filter values into params, removing the ones not set
+function setFilterParams(params) {
     const values = {
         search: DOM.filters.search.value.trim(),
         language: DOM.filters.language.value,
@@ -176,8 +207,7 @@ function syncFiltersToUrl() {
         if (values[filter]) params.set(key, values[filter]);
         else params.delete(key);
     }
-    const query = params.toString();
-    history.replaceState(null, '', query ? `?${query}` : location.pathname);
+    return params;
 }
 
 // Header click: toggle the direction (or switch key), then re-sort

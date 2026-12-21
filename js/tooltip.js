@@ -43,11 +43,17 @@ export function initTooltips() {
         if (event.target.closest('.tooltip-icon') || tooltip.contains(event.target)) scheduleHide();
     });
 
-    // Touch: tap an icon to open, tap anywhere else to close
+    // Touch: tap an icon to open, tap it again or anywhere else to close. A
+    // mouse click on the open note's icon keeps it, since hovering opened it
     document.addEventListener('click', event => {
         const icon = event.target.closest('.tooltip-icon');
-        if (icon) show(icon);
-        else if (!tooltip.contains(event.target)) hide();
+        if (!icon) {
+            if (!tooltip.contains(event.target)) hide();
+        } else if (icon !== reference) {
+            show(icon);
+        } else if (event.pointerType !== 'mouse') {
+            hide();
+        }
     });
     document.addEventListener('keydown', event => {
         if (event.key === 'Escape') hide();
