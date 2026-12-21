@@ -51,7 +51,7 @@ export function initBandCombobox() {
     const commit = (value) => {
         setBandFilterValue(value);
         close();
-        if (typeof onChange === 'function') onChange();
+        onChange?.();
     };
 
     input.addEventListener('focus', () => { open(); input.select(); });

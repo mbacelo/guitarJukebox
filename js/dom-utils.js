@@ -159,7 +159,7 @@ function updateSongCount(count) {
 
 function renderEmptyState() {
     if (!DOM.tableContainer) return;
-    if (emptyStateElement && emptyStateElement.isConnected) return;
+    if (emptyStateElement?.isConnected) return;
 
     if (DOM.songTable) {
         DOM.songTable.style.display = 'none';
@@ -174,19 +174,13 @@ function renderEmptyState() {
     `;
 
     const action = emptyStateElement.querySelector('.empty-state-action');
-    action.addEventListener('click', () => {
-        if (typeof onClearFiltersHandler === 'function') {
-            onClearFiltersHandler();
-        }
-    });
+    action.addEventListener('click', () => onClearFiltersHandler?.());
 
     DOM.tableContainer.appendChild(emptyStateElement);
 }
 
 function hideEmptyState() {
-    if (emptyStateElement && emptyStateElement.isConnected) {
-        emptyStateElement.remove();
-    }
+    emptyStateElement?.remove();
     emptyStateElement = null;
     if (DOM.songTable) {
         DOM.songTable.style.display = '';
